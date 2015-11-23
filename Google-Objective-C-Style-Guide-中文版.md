@@ -14,3 +14,9 @@ Cocoa 是 Mac OS X 上主要的应用程序框架之一。它由一组 Objective
 Google 已经发布了遵守本指南开源代码，它们属于 [Google Toolbox for Mac project](https://github.com/google/google-toolbox-for-mac) 项目（本文以缩写 GTM 指代）。GTM 代码库中的代码通常为了可以在不同项目中复用。
 
 注意，本指南不是 Objective-C 教程。我们假定读者对 Objective-C 非常熟悉。如果你刚刚接触 Objective-C 或者需要温习，请阅读 [ The Objective-C Programming Language](https://developer.apple.com/library/mac/documentation/Cocoa/Conceptual/ObjectiveC/index.html) 。
+
+##例子
+
+都说一个例子顶上一千句话，我们就从一个例子开始，来感受一下编码的风格、留白以及命名等等。
+
+一个头文件的例子，展示了在 @interface 声明中如何进行正确的注释以及留白。
