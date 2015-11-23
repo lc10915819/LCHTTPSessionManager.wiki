@@ -311,3 +311,59 @@ Google 已经发布了遵守本指南开源代码，它们属于 [Google Toolbox
       NSLog(@"%@", temp_string);
       return [temp_string intValue];
     }
+
+###类名
+>Tip: 类名（以及类别、协议名）应首字母大写，并以驼峰格式分割单词。
+
+应用层 的代码，应该尽量避免不必要的前缀。为每个类都添加相同的前缀无助于可读性。当编写的代码期望在不同应用程序间复用时，应使用前缀（如：GTMSendMessage）
+
+###类别名
+>Tip: 类别名应该有两三个字母的前缀以表示类别是项目的一部分或者该类别是通用的。类别名应该包含它所扩展的类的名字。
+
+比如我们要基于 NSString 创建一个用于解析的类别，我们将把类别放在一个名为 GTMNSString+Parsing.h 的文件中。类别本身命名为 GTMStringParsingAdditions （是的，我们知道类别名和文件名不一样，但是这个文件中可能存在多个不同的与解析有关类别）。类别中的方法应该以 gtm_myCategoryMethodOnAString: 为前缀以避免命名冲突，因为 Objective-C 只有一个名字空间。如果代码不会分享出去，也不会运行在不同的地址空间中，方法名字就不那么重要了。
+
+类名与包含类别名的括号之间，应该以一个空格分隔。
+
+###Objective-C 方法名
+
+>tip: 方法名应该以小写字母开头，并混合驼峰格式。每个具名参数也应该以小写字母开头。
+
+方法名应尽量读起来就像句子，这表示你应该选择与方法名连在一起读起来通顺的参数名。（例如，convertPoint:fromRect: 或 replaceCharactersInRange:withString:）。详情参见 [Apple’s Guide to Naming Methods](https://developer.apple.com/library/mac/documentation/Cocoa/Conceptual/CodingGuidelines/Articles/NamingMethods.html)。
+
+访问器方法应该与他们 要获取的 成员变量的名字一样，但不应该以get作为前缀。例如：
+
+    - (id)getDelegate;  // AVOID
+    - (id)delegate;     // GOOD
+
+这仅限于 Objective-C 的方法名。C++ 的方法与函数的命名规则应该遵从 C++ 风格指南中的规则。
+
+###变量名
+>tip: 变量名应该以小写字母开头，并使用驼峰格式。类的成员变量应该以下划线作为后缀。例如：myLocalVariable、myInstanceVariable_。如果不能使用 Objective-C 2.0 的 @property，使用 KVO/KVC 绑定的成员变量可以以一个下划线作为前缀。
+
+###普通变量名
+
+对于静态的属性（int 或指针），不要使用[匈牙利命名法](http://www.cnblogs.com/totem1990/archive/2012/03/26/2418474.html)。尽量为变量起一个描述性的名字。不要担心浪费列宽，因为让新的代码阅读者立即理解你的代码更重要。例如：
+
+* 错误的命名：
+
+    int w;
+    int nerr;
+    int nCompConns;
+    tix = [[NSMutableArray alloc] init];
+    obj = [someObject object];
+    p = [network port];  
+
+* 正确的命名：
+    int numErrors;
+    int numCompletedConnections;
+    tickets = [[NSMutableArray alloc] init];
+    userInfo = [someObject object];
+    port = [network port];  
+
+###实例变量
+
+实例变量应该混合大小写，并以下划线作为后缀，如 usernameTextField_。然而，如果不能使用 Objective-C 2.0（操作系统版本的限制），并且使用了 KVO/KVC 绑定成员变量时，我们允许例外（译者注： KVO=Key Value Observing，KVC=Key Value Coding）。这种情况下，可以以一个下划线作为成员变量名字的前缀，这是苹果所接受的键/值命名惯例。如果可以使用 Objective-C 2.0，@property 以及 @synthesize 提供了遵从这一命名规则的解决方案。
+
+###常量
+
+常量名（如宏定义、枚举、静态局部变量等）应该以小写字母 k 开头，使用驼峰格式分隔单词，如：kInvalidHandle，kWritePerm。
