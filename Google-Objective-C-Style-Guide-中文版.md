@@ -20,41 +20,5 @@ Google 已经发布了遵守本指南开源代码，它们属于 [Google Toolbox
 都说一个例子顶上一千句话，我们就从一个例子开始，来感受一下编码的风格、留白以及命名等等。
 
 一个头文件的例子，展示了在 @interface 声明中如何进行正确的注释以及留白。
-`//  Foo.h
-//  AwesomeProject
-//
-//  Created by Greg Miller on 6/13/08.
-//  Copyright 2008 Google, Inc. All rights reserved.
-//
 
-#import <Foundation/Foundation.h>
 
-// A sample class demonstrating good Objective-C style. All interfaces,
-// categories, and protocols (read: all top-level declarations in a header)
-// MUST be commented. Comments must also be adjacent to the object they're
-// documenting.
-//
-// (no blank line between this comment and the interface)
-@interface Foo : NSObject {
- @private
-  NSString *bar_;
-  NSString *bam_;
-}
-
-// Returns an autoreleased instance of Foo. See -initWithBar: for details
-// about |bar|.
-+ (id)fooWithBar:(NSString *)bar;
-
-// Designated initializer. |bar| is a thing that represents a thing that
-// does a thing.
-- (id)initWithBar:(NSString *)bar;
-
-// Gets and sets |bar_|.
-- (NSString *)bar;
-- (void)setBar:(NSString *)bar;
-
-// Does some work with |blah| and returns YES if the work was completed
-// successfully, and NO otherwise.
-- (BOOL)doWorkWithBlah:(NSString *)blah;
-
-@end`
