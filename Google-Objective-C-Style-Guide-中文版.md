@@ -1,4 +1,4 @@
-``##**背景介绍**
+##**背景介绍**
 
 Objective-C 是 C 语言的扩展，增加了动态类型和面对对象的特性。它被设计成具有易读易用的，支持复杂的面向对象设计的编程语言。它是 Mac OS X 以及 iPhone 的主要开发语言。
 
@@ -136,3 +136,178 @@ Google 已经发布了遵守本指南开源代码，它们属于 [Google Toolbox
     [myObj short:arg1
         longKeyword:arg2
         evenLongerKeyword:arg3];
+
+###@public 和 @private
+>Tip: @public 和 @private 访问修饰符应该以一个空格缩进。
+
+与 C++ 中的 public, private 以及 protected 非常相似。
+
+    @interface MyClass : NSObject {
+     @public
+      ...
+     @private
+      ...
+    }
+    @end
+
+###异常
+>Tip: 每个 @ 标签应该有独立的一行，在 @ 与 {} 之间需要有一个空格， @catch 与被捕捉到的异常对象的声明之间也要有一个空格。
+
+如果你决定使用 Objective-C 的异常，那么就按下面的格式。不过你最好先看看 避免抛异常 了解下为什么不要使用异常。
+
+    @try {
+      foo();
+    }
+    @catch (NSException *ex) {
+      bar(ex);
+    }
+    @finally {
+      baz();
+    }
+
+###协议名
+>Tip: 类型标识符和尖括号内的协议名之间，不能有任何空格。
+
+这条规则适用于类声明、实例变量以及方法声明。例如：
+
+    @interface MyProtocoledClass : NSObject<NSWindowDelegate> {
+     @private
+      id<MyFancyDelegate> delegate_;
+    }
+    - (void)setDelegate:(id<MyFancyDelegate>)aDelegate;
+    @end
+
+
+###块（闭包）
+>Tip: 块（block）适合用在 target/selector 模式下创建回调方法时，因为它使代码更易读。块中的代码应该缩进 4 个空格。
+
+取决于块的长度，下列都是合理的风格准则：
+
+* 如果一行可以写完块，则没必要换行。
+* 如果不得不换行，关括号应与块声明的第一个字符对齐。
+* 块内的代码须按 4 空格缩进。
+* 如果块太长，比如超过 20 行，建议把它定义成一个局部变量，然后再使用该变量。
+* 如果块不带参数，^{ 之间无须空格。如果带有参数，^( 之间无须空格，但 ) { 之间须有一个空格。
+* 块内允许按两个空格缩进，但前提是和项目的其它代码保持一致的缩进风格。
+
+例子如下：
+
+    // The entire block fits on one line.
+    [operation setCompletionBlock:^{ [self onOperationDone]; }];
+
+    // The block can be put on a new line, indented four spaces, with the
+    // closing brace aligned with the first character of the line on which
+    // block was declared.
+    [operation setCompletionBlock:^{
+        [self.delegate newDataAvailable];
+    }];
+
+    // Using a block with a C API follows the same alignment and spacing
+    // rules as with Objective-C.
+    dispatch_async(fileIOQueue_, ^{
+        NSString* path = [self sessionFilePath];
+        if (path) {
+          // ...
+        }
+    });
+
+    // An example where the parameter wraps and the block declaration fits
+    // on the same line. Note the spacing of |^(SessionWindow *window) {|
+    // compared to |^{| above.
+    [[SessionService sharedService]
+        loadWindowWithCompletionBlock:^(SessionWindow *window) {
+            if (window) {
+              [self windowDidLoad:window];
+            } else {
+              [self errorLoadingWindow];
+            }
+            }];
+
+    // An example where the parameter wraps and the block declaration does
+    // not fit on the same line as the name.
+    [[SessionService sharedService]
+        loadWindowWithCompletionBlock:
+            ^(SessionWindow *window) {
+                if (window) {
+                  [self windowDidLoad:window];
+                } else {
+                  [self errorLoadingWindow];
+                }
+            }];
+
+    // Large blocks can be declared out-of-line.
+    void (^largeBlock)(void) = ^{
+        // ...
+    };
+    [operationQueue_ addOperationWithBlock:largeBlock];
+
+###命名
+
+对于易维护的代码而言，命名规则非常重要。Objective-C 的方法名往往十分长，但代码块读起来就像散文一样，不需要太多的代码注释。
+
+当编写纯粹的 Objective-C 代码时，我们基本遵守标准的 Objective-C naming rules，这些命名规则可能与 C++ 风格指南中的大相径庭。例如，Google 的 C++ 风格指南中推荐使用下划线分隔的单词作为变量名，而(苹果的)风格指南则使用驼峰命名法，这在 Objective-C 社区中非常普遍。
+
+任何的类、类别、方法以及变量的名字中都使用全大写的 首字母缩写。这遵守了苹果的标准命名方式，如 URL、TIFF 以及 EXIF。
+
+当编写 Objective-C++ 代码时，事情就不这么简单了。许多项目需要实现跨平台的 C++ API，并混合一些 Objective-C、Cocoa 代码，或者直接以 C++ 为后端，前端用本地 Cocoa 代码。这就导致了两种命名方式直接不统一。
+
+我们的解决方案是：编码风格取决于方法/函数以哪种语言实现。如果在一个 @implementation 语句中，就使用 Objective-C 的风格。如果实现一个 C++ 的类，就使用 C++ 的风格。这样避免了一个函数里面实例变量和局部变量命名规则混乱，严重影响可读性。
+
+###文件名
+
+>Tip: 文件名须反映出其实现了什么类 – 包括大小写。遵循你所参与项目的约定。
+
+文件的扩展名应该如下：
+
+
+    .h	C/C++/Objective-C 的头文件
+    .m	Ojbective-C 实现文件
+    .mm	Ojbective-C++ 的实现文件
+    .cc	纯 C++ 的实现文件
+    .c	纯 C 的实现文件
+
+类别的文件名应该包含被扩展的类名，如：GTMNSString+Utils.h 或``GTMNSTextView+Autocomplete.h``。
+
+###Objective-C++
+
+>Tip: 源代码文件内，Ojbective-C++ 代码遵循你正在实现的函数/方法的风格。
+
+为了最小化 Cocoa/Objective-C 与 C++ 之间命名风格的冲突，根据待实现的函数/方法选择编码风格。实现 @implementation 语句块时，使用 Objective-C 的命名规则；如果实现一个 C++ 的类，就使用 C++ 命名规则。
+
+    // file: cross_platform_header.h
+
+    class CrossPlatformAPI {
+     public:
+      ...
+      int DoSomethingPlatformSpecific();  // impl on each platform
+     private:
+      int an_instance_var_;
+    };
+
+    // file: mac_implementation.mm
+    #include "cross_platform_header.h"
+
+    // A typical Objective-C class, using Objective-C naming.
+    @interface MyDelegate : NSObject {
+     @private
+      int instanceVar_;
+      CrossPlatformAPI* backEndObject_;
+    }
+    - (void)respondToSomething:(id)something;
+    @end
+    @implementation MyDelegate
+    - (void)respondToSomething:(id)something {
+      // bridge from Cocoa through our C++ backend
+      instanceVar_ = backEndObject->DoSomethingPlatformSpecific();
+      NSString* tempString = [NSString stringWithInt:instanceVar_];
+      NSLog(@"%@", tempString);
+    }
+    @end
+
+    // The platform-specific implementation of the C++ class, using
+    // C++ naming.
+    int CrossPlatformAPI::DoSomethingPlatformSpecific() {
+      NSString* temp_string = [NSString stringWithInt:an_instance_var_];
+      NSLog(@"%@", temp_string);
+      return [temp_string intValue];
+    }
