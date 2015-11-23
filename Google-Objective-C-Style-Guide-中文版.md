@@ -404,3 +404,21 @@ Google 已经发布了遵守本指南开源代码，它们属于 [Google Toolbox
     //
 
 
+###声明部分的注释
+>tip: 每个接口、类别以及协议应辅以注释，以描述它的目的及与整个项目的关系。
+
+    // A delegate for NSApplication to handle notifications about app
+    // launch and shutdown. Owned by the main app controller.
+    @interface MyAppDelegate : NSObject {
+      ...
+    }
+    @end
+
+如果你已经在文件头部详细描述了接口，可以直接说明 “完整的描述请参见文件头部”，但是一定要有这部分注释。
+
+另外，公共接口的每个方法，都应该有注释来解释它的作用、参数、返回值以及其它影响。
+
+为类的线程安全性作注释，如果有的话。如果类的实例可以被多个线程访问，记得注释多线程条件下的使用规则。
+
+###实现部分的注释
+>Tip: 使用 | 来引用注释中的变量名及符号名而不是使用引号。
