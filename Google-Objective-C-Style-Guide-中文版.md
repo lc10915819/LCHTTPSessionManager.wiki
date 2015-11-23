@@ -1,4 +1,4 @@
-##**背景介绍**
+``##**背景介绍**
 
 Objective-C 是 C 语言的扩展，增加了动态类型和面对对象的特性。它被设计成具有易读易用的，支持复杂的面向对象设计的编程语言。它是 Mac OS X 以及 iPhone 的主要开发语言。
 
@@ -21,4 +21,42 @@ Google 已经发布了遵守本指南开源代码，它们属于 [Google Toolbox
 
 一个头文件的例子，展示了在 @interface 声明中如何进行正确的注释以及留白。
 
+    //  Foo.h
+    //  AwesomeProject
+    //
+    //  Created by Greg Miller on 6/13/08.
+    //  Copyright 2008 Google, Inc. All rights reserved.
+    //
+    
+    #import <Foundation/Foundation.h>
+    
+    // A sample class demonstrating good Objective-C style. All interfaces,
+    // categories, and protocols (read: all top-level declarations in a header)
+    // MUST be commented. Comments must also be adjacent to the object they're
+    // documenting.
+    //
+    // (no blank line between this comment and the interface)
+    @interface Foo : NSObject {
+     @private
+      NSString *bar_;
+      NSString *bam_;
+    }
+
+    // Returns an autoreleased instance of Foo. See -initWithBar: for details
+    // about |bar|.
+    + (id)fooWithBar:(NSString *)bar;
+    
+    // Designated initializer. |bar| is a thing that represents a thing that
+    // does a thing.
+    - (id)initWithBar:(NSString *)bar;
+    
+    // Gets and sets |bar_|.
+    - (NSString *)bar;
+    - (void)setBar:(NSString *)bar;
+
+    // Does some work with |blah| and returns YES if the work was completed
+    // successfully, and NO otherwise.
+    - (BOOL)doWorkWithBlah:(NSString *)blah;
+    
+    @end
 
