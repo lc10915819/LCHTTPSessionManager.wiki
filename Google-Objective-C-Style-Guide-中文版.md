@@ -677,3 +677,178 @@ Ojbective-C 的类别可以用来将一个大的 @implementation 拆分成更容
       }
       return 0;
     }
+
+会输出：
+
+注意：这里析构函数从未被调用。这主要会影响基于栈的 smartptr，比如 shared_ptr、linked_ptr，以及所有你可能用到的 STL 对象。因此我们不得不痛苦的说，如果必须在 Objective-C++ 中使用异常，就只用 C++ 的异常机制。永远不应该重新抛出 Objective-C 异常，也不应该在 @try、@catch 或 @finally 语句块中使用基于栈的 C++ 对象。
+
+###nil 检查
+>Tip: nil 检查只用在逻辑流程中。
+
+使用 nil 的检查来检查应用程序的逻辑流程，而不是避免崩溃。Objective-C 运行时会处理向 nil 对象发送消息的情况。如果方法没有返回值，就没关系。如果有返回值，可能由于运行时架构、返回值类型以及 OS X 版本的不同而不同，参见 Apple’s documentation 。
+
+注意，这和 C/C++ 中检查指针是否为 ‵‵NULL`` 很不一样，C/C++ 运行时不做任何检查，从而导致应用程序崩溃。因此你仍然需要保证你不会对一个 C/C++ 的空指针解引用。
+
+###BOOL 若干陷阱
+
+>Tip: 将普通整形转换成 BOOL 时要小心。不要直接将 BOOL 值与 YES 进行比较。
+
+Ojbective-C 中把 BOOL 定义成无符号字符型，这意味着 BOOL 类型的值远不止 YES``(1)或 ``NO``(0)。不要直接把整形转换成 ``BOOL。常见的错误包括将数组的大小、指针值及位运算的结果直接转换成 BOOL ，取决于整型结果的最后一个字节，很可能会产生一个 NO 值。当转换整形至 BOOL 时，使用三目操作符来返回 YES 或者 NO。（译者注：读者可以试一下任意的 256 的整数的转换结果，如 256、512 …）
+
+你可以安全在 BOOL、_Bool 以及 bool 之间转换（参见 C++ Std 4.7.4, 4.12 以及 C99 Std 6.3.1.2）。你不能安全在 BOOL 以及 Boolean 之间转换，因此请把 Boolean 当作一个普通整形，就像之前讨论的那样。但 Objective-C 的方法标识符中，只使用 BOOL。
+
+对 BOOL 使用逻辑运算符（&&，|| 和 !）是合法的，返回值也可以安全地转换成 BOOL，不需要使用三目操作符。
+
+错误的用法：
+
+    - (BOOL)isBold {
+      return [self fontTraits] & NSFontBoldTrait;
+    }
+    - (BOOL)isValid {
+      return [self stringValue];
+    }
+
+正确的用法：
+
+    (BOOL)isBold { return ([self fontTraits] & NSFontBoldTrait) ? YES : NO;
+    } - (BOOL)isValid {
+
+    return [self stringValue] != nil;
+    } - (BOOL)isEnabled {
+
+    return [self isValid] && [self isBold];
+    }
+
+同样，不要直接比较 YES/NO 和 BOOL 变量。不仅仅因为影响可读性，更重要的是结果可能与你想的不同。
+
+错误的用法：
+
+    BOOL great = [foo isGreat];
+    if (great == YES)
+      // ...be great!
+
+正确的用法：
+
+    BOOL great = [foo isGreat];
+    if (great)
+      // ...be great!
+
+
+###属性（Property）
+>Tip: 属性（Property）通常允许使用，但需要清楚的了解：属性（Property）是 Objective-C 2.0 的特性，会限制你的代码只能跑在 iPhone 和 Mac OS X 10.5 (Leopard) 及更高版本上。点引用只允许访问声明过的 @property。
+
+###命名
+
+属性所关联的实例变量的命名必须遵守以下划线作为后缀的规则。属性的名字应该与成员变量去掉下划线后缀的名字一模一样。
+
+使用 @synthesize 指示符来正确地重命名属性。
+
+    @interface MyClass : NSObject {
+     @private
+      NSString *name_;
+    }
+    @property(copy, nonatomic) NSString *name;
+    @end
+
+    @implementation MyClass
+    @synthesize name = name_;
+    @end
+
+
+###位置
+
+属性的声明必须紧靠着类接口中的实例变量语句块。属性的定义必须在 @implementation 的类定义的最上方。他们的缩进与包含他们的 @interface 以及 @implementation 语句一样。
+
+    @interface MyClass : NSObject {
+     @private
+      NSString *name_;
+    }
+    @property(copy, nonatomic) NSString *name;
+    @end
+
+    @implementation MyClass
+    @synthesize name = name_;
+    - (id)init {
+    ...
+    }
+    @end
+
+###字符串应使用 copy 属性（Attribute）
+
+应总是用 copy 属性（attribute）声明 NSString 属性（property）。
+
+从逻辑上，确保遵守 NSString 的 setter 必须使用 copy 而不是 retain 的原则。
+
+###原子性
+
+一定要注意属性（property）的开销。缺省情况下，所有 synthesize 的 setter 和 getter 都是原子的。这会给每个 get 或者 set 带来一定的同步开销。将属性（property）声明为 nonatomic，除非你需要原子性。
+
+###点引用
+
+点引用是地道的 Objective-C 2.0 风格。它被使用于简单的属性 set、get 操作，但不应该用它来调用对象的其它操作。
+
+正确的做法：
+
+    NSString *oldName = myObject.name;
+    myObject.name = @"Alice";
+
+错误的做法：
+
+    NSArray *array = [[NSArray arrayWithObject:@"hello"] retain];
+
+    NSUInteger numberOfItems = array.count;  // not a property
+    array.release;                           // not a property
+
+###没有实例变量的接口
+
+>Tip:没有声明任何实例变量的接口，应省略空花括号。
+
+正确的做法：
+
+'@interface MyClass : NSObject // Does a lot of stuff - (void)fooBarBam; @end'
+错误的做法：
+
+'@interface MyClass : NSObject { } // Does a lot of stuff - (void)fooBarBam; @end'
+
+###自动 synthesize 实例变量
+
+>Tip: 自动 synthesize 实例变量
+
+synthesize 实例变量时，使用 @synthesize var = var_; 防止原本想调用 self.var = blah; 却不慎写成了 var = blah;。
+
+不要synthesize CFType的属性 CFType应该永远使用@dynamic实现指示符。 尽管CFType不能使用retain属性特性，开发者必须自己处理retain和release。很少有情况你需要仅仅对它进行赋值，因此最好显示地实现getter和setter，并作出注释说明。 列出所有的实现指示符 尽管@dynamic是默认的，显示列出它以及其它的实现指示符会提高可读性，代码阅读者可以一眼就知道类的每个属性是如何实现的。
+
+    // Header file
+    @interface Foo : NSObject
+    // A guy walks into a bar.
+    @property(nonatomic, copy) NSString *bar;
+    @end
+
+    // Implementation file
+    @interface Foo ()
+    @property(nonatomic, retain) NSArray *baz;
+    @end
+
+@implementation Foo
+@synthesize bar = bar_;
+@synthesize baz = baz_;
+@end
+
+##Cocoa 模式
+
+###委托模式
+>Tip: 委托对象不应该被 retain
+
+实现委托模式的类应：
+
+拥有一个名为 delegate_ 的实例变量来引用委托。
+因此，访问器方法应该命名为 delegate 和 setDelegate:。
+delegate_ 对象不应该被 retain。
+
+###模型/视图/控制器（MVC）
+
+>Tip: 分离模型与视图。分离控制器与视图、模型。回调 API 使用 @protocol。
+
+* 分离模型与视图：不要假设模型或者数据源的表示方法。保持数据源与表示层之间的接口抽象。视图不需要了解模型的逻辑（主要的规则是问问你自己，对于数据源的一个实例，有没有可能有多种不同状态的表示方法）。
+* 分离控制器与模型、视图：不要把所有的 “业务逻辑” 放进跟视图有关的类中。这使代码非常难以复用。使用控制器类来处理这些代码，但保证控制器不需要了解太多表示层的逻辑。
+* 使用 @protocol 来定义回调 API，如果不是所有的方法都必须实现，使用 @optional``（特例：使用 Objective-C 1.0 时，``@optional 不可用，可使用类别来定义一个 “非正规的协议”）。
