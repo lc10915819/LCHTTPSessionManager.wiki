@@ -19,7 +19,7 @@ Google 已经发布了遵守本指南开源代码，它们属于 [Google Toolbox
 
 都说一个例子顶上一千句话，我们就从一个例子开始，来感受一下编码的风格、留白以及命名等等。
 
-一个头文件的例子，展示了在 @interface 声明中如何进行正确的注释以及留白。
+一个头文件的例子，展示了在 **@interface** 声明中如何进行正确的注释以及留白。
 
     //  Foo.h
     //  AwesomeProject
@@ -60,3 +60,79 @@ Google 已经发布了遵守本指南开源代码，它们属于 [Google Toolbox
     
     @end
 
+不要求在 **@interface、@implementation 和 @end** 前后空行。如果你在 **@interface** 声明了实例变量，则须在关括号 } 之后空一行。
+除非接口和实现非常短，比如少量的私有方法或桥接类，空行方有助于可读性。
+
+
+##留白和格式
+###空格 vs. 制表符
+> Tip: 只使用空格，且一次缩进两个空格。
+我们使用空格缩进。不要在代码中使用制表符。你应该将编辑器设置成自动将制表符替换成空格。
+
+###行宽
+尽量让你的代码保持在 80 列之内。
+
+我们深知 Objective-C 是一门繁冗的语言，在某些情况下略超 80 列可能有助于提高可读性，但这也只能是特例而已，不能成为开脱。
+
+如果阅读代码的人认为把把某行行宽保持在 80 列仍然有不失可读性，你应该按他们说的去做。
+
+我们意识到这条规则是有争议的，但很多已经存在的代码坚持了本规则，我们觉得保证一致性更重要。
+
+通过设置 Xcode > Preferences > Text Editing > Show page guide，来使越界更容易被发现。
+
+###方法声明和定义
+> Tip: - + 和返回类型之间须使用一个空格，参数列表中只有参数之间可以有空格。
+
+方法应该像这样：
+
+    - (void)doSomethingWithString:(NSString *)theString {
+      ...
+    }
+
+星号前的空格是可选的。当写新的代码时，要与先前代码保持一致。
+
+如果一行有非常多的参数，更好的方式是将每个参数单独拆成一行。如果使用多行，将每个参数前的冒号对齐。
+
+    - (void)doSomethingWith:(GTMFoo *)theFoo
+                       rect:(NSRect)theRect
+                   interval:(float)theInterval {
+      ...
+    }
+
+当第一个关键字比其它的短时，保证下一行至少有 4 个空格的缩进。这样可以使关键字垂直对齐，而不是使用冒号对齐：
+
+    - (void)short:(GTMFoo *)theFoo
+        longKeyword:(NSRect)theRect
+        evenLongerKeyword:(float)theInterval {
+      ...
+    }
+
+###方法调用
+>Tip: 方法调用应尽量保持与方法声明的格式一致。当格式的风格有多种选择时，新的代码要与已有代码保持一致。
+调用时所有参数应该在同一行：
+
+    [myObject doFooWith:arg1 name:arg2 error:arg3];
+
+或者每行一个参数，以冒号对齐：
+
+    [myObject doFooWith:arg1
+                   name:arg2
+                  error:arg3];
+
+不要使用下面的缩进风格：
+
+    [myObject doFooWith:arg1 name:arg2  // some lines with >1 arg
+                  error:arg3];
+
+    [myObject doFooWith:arg1
+                   name:arg2 error:arg3];
+
+    [myObject doFooWith:arg1
+              name:arg2  // aligning keywords instead of colons
+              error:arg3];
+
+方法定义与方法声明一样，当关键字的长度不足以以冒号对齐时，下一行都要以四个空格进行缩进。
+
+    [myObj short:arg1
+        longKeyword:arg2
+        evenLongerKeyword:arg3];
