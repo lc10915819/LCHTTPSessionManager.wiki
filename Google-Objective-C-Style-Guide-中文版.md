@@ -501,3 +501,179 @@ Google 已经发布了遵守本指南开源代码，它们属于 [Google Toolbox
 ###避免 +new
 
 >Tip: 不要调用 NSObject 类方法 new，也不要在子类中重载它。使用 alloc 和 init 方法创建并初始化对象。
+
+现代的 Ojbective-C 代码通过调用 alloc 和 init 方法来创建并 retain 一个对象。由于类方法 new 很少使用，这使得有关内存分配的代码审查更困难。
+
+###保持公共 API 简单
+>Tip: 保持类简单；避免 “厨房水槽（kitchen-sink）” 式的 API。如果一个函数压根没必要公开，就不要这么做。用私有类别保证公共头文件整洁
+
+与 C++ 不同，Objective-C 没有方法来区分公共的方法和私有的方法 – 所有的方法都是公共的（译者注：这取决于 Objective-C 运行时的方法调用的消息机制）。因此，除非客户端的代码期望使用某个方法，不要把这个方法放进公共 API 中。尽可能的避免了你你不希望被调用的方法却被调用到。这包括重载父类的方法。对于内部实现所需要的方法，在实现的文件中定义一个类别，而不是把它们放进公有的头文件中。
+
+    // GTMFoo.m
+    #import "GTMFoo.h"
+
+    @interface GTMFoo (PrivateDelegateHandling)
+    - (NSString *)doSomethingWithDelegate;  // Declare private method
+    @end
+
+    @implementation GTMFoo(PrivateDelegateHandling)
+    ...
+    - (NSString *)doSomethingWithDelegate {
+      // Implement this method
+    }
+    ...
+    @end
+
+Objective-C 2.0 以前，如果你在私有的 @interface 中声明了某个方法，但在 @implementation 中忘记定义这个方法，编译器不会抱怨（这是因为你没有在其它的类别中实现这个私有的方法）。解决文案是将方法放进指定类别的 @implemenation 中。
+
+如果你在使用 Objective-C 2.0，相反你应该使用 类扩展 来声明你的私有类别，例如：
+
+‘@interface GMFoo () { ... }’
+
+这么做确保如果声明的方法没有在 @implementation 中实现，会触发一个编译器告警。
+
+再次说明，“私有的” 方法其实不是私有的。你有时可能不小心重载了父类的私有方法，因而制造出很难查找的 Bug。通常，私有的方法应该有一个相当特殊的名字以防止子类无意地重载它们。
+
+Ojbective-C 的类别可以用来将一个大的 @implementation 拆分成更容易理解的小块，同时，类别可以为最适合的类添加新的、特定应用程序的功能。例如，当添加一个 “middle truncation” 方法时，创建一个 NSString 的新类别并把方法放在里面，要比创建任意的一个新类把方法放进里面好得多。
+
+### #import and #include
+>Tip: #import Ojbective-C/Objective-C++ 头文件，#include C/C++ 头文件。
+
+基于你所包括的头文件的编程语言，选择使用 #import 或是 #include：
+
+当包含一个使用 Objective-C、Objective-C++ 的头文件时，使用 #import 。
+当包含一个使用标准 C、C++ 头文件时，使用 #include。头文件应该使用 #define 保护。
+一些 Ojbective-C 的头文件缺少 #define 保护，需要使用 #import 的方式包含。由于 Objective-C 的头文件只会被 Objective-C 的源文件及头文件包含，广泛地使用 #import 是可以的。
+
+文件中没有 Objective-C 代码的标准 C、C++ 头文件，很可能会被普通的 C、C++ 包含。由于标准 C、C++ 里面没有 #import 的用法，这些文件将被 #include。在 Objective-C 源文件中使用 #include 包含这些头文件，意味着这些头文件永远会在相同的语义下包含。
+
+这条规则帮助跨平台的项目避免低级错误。某个 Mac 开发者写了一个新的 C 或 C++ 头文件，如果忘记使用 #define 保护，在 Mac 下使用 #import 这个头文件不回引起问题，但是在其它平台下使用 #include 将可能编译失败。在所有的平台上统一使用 #include，意味着构造更可能全都成功或者失败，防止这些文件只能在某些平台下能够工作。
+
+    #import <Cocoa/Cocoa.h>
+    #include <CoreFoundation/CoreFoundation.h>
+    #import "GTMFoo.h"
+    #include "base/basictypes.h"
+
+###使用根框架
+>Tip: #import 根框架而不是单独的零散文件
+
+当你试图从框架（如 Cocoa 或者 Foundation）中包含若干零散的系统头文件时，实际上包含顶层根框架的话，编译器要做的工作更少。根框架通常已经经过预编译，加载更快。另外记得使用 #import 而不是 #include 来包含 Objective-C 的框架。
+       
+    #import <Foundation/Foundation.h>     // good
+
+    #import <Foundation/NSArray.h>        // avoid
+    #import <Foundation/NSString.h>
+    ...
+
+###构建时即设定 autorelease
+
+>Tip: 当创建临时对象时，在同一行使用 autolease，而不是在同一个方法的后面语句中使用一个单独的 release。
+
+尽管运行效率会差一点，但避免了意外删除 release 或者插入 return 语句而导致内存泄露的可能。例如：
+
+    // AVOID (unless you have a compelling performance reason)
+    MyController* controller = [[MyController alloc] init];
+    // ... code here that might return ...
+    [controller release];
+
+    // BETTER
+    MyController* controller = [[[MyController alloc] init] autorelease];
+
+###autorelease 优先 retain 其次
+
+>Tip: 给对象赋值时遵守 autorelease``之后 ``retain 的模式。
+
+当给一个变量赋值新的对象时，必须先释放掉旧的对象以避免内存泄露。有很多 “正确的” 方法可以处理这种情况。我们则选择 “autorelease 之后 retain” 的方法，因为事实证明它不容易出错。注意大的循环会填满 autorelease 池，并且可能效率上会差一点，但权衡之下我们认为是可以接受的。
+
+    - (void)setFoo:(GMFoo *)aFoo {
+      [foo_ autorelease];  // Won't dealloc if |foo_| == |aFoo|
+      foo_ = [aFoo retain];
+    }
+
+###init 和 dealloc 内避免使用访问器
+
+>Tip: 在 init 和 dealloc 方法执行的过程中，子类可能会处在一个不一致的状态，所以这些方法中的代码应避免调用访问器。
+
+正确：
+
+    - (id)init {
+      self = [super init];
+      if (self) {
+        bar_ = [[NSMutableString alloc] init];  // good
+      }
+      return self;
+    }
+
+    - (void)dealloc {
+      [bar_ release];                           // good
+      [super dealloc];
+    }
+
+错误：
+
+    - (id)init {
+      self = [super init];
+      if (self) {
+        self.bar = [NSMutableString string];  // avoid
+      }
+      return self;
+    }
+
+    - (void)dealloc {
+      self.bar = nil;                         // avoid
+      [super dealloc];
+    }
+
+###按声明顺序销毁实例变量
+
+>Tip: dealloc 中实例变量被释放的顺序应该与它们在 @interface 中声明的顺序一致，这有助于代码审查。
+
+代码审查者在评审新的或者修改过的 dealloc 实现时，需要保证每个 retained 的实例变量都得到了释放。
+
+为了简化 dealloc 的审查，retained 实例变量被释放的顺序应该与他们在 @interface 中声明的顺序一致。如果 dealloc 调用了其它方法释放成员变量，添加注释解释这些方法释放了哪些实例变量。
+
+###setter 应复制 NSStrings
+
+>Tip: 接受 NSString 作为参数的 setter，应该总是 copy 传入的字符串。
+
+永远不要仅仅 retain 一个字符串。因为调用者很可能在你不知情的情况下修改了字符串。不要假定别人不会修改，你接受的对象是一个 NSString 对象而不是 NSMutableString 对象。
+
+    - (void)setFoo:(NSString *)aFoo {
+      [foo_ autorelease];
+      foo_ = [aFoo copy];
+    }
+
+###避免抛异常
+
+>Tip: 不要 @throw Objective-C 异常，同时也要时刻准备捕获从第三方或 OS 代码中抛出的异常。
+
+我们的确允许 -fobjc-exceptions 编译开关（主要因为我们要用到 @synchronized ），但我们不使用 @throw。为了合理使用第三方的代码，@try、@catch 和 @finally 是允许的。如果你确实使用了异常，请明确注释你期望什么方法抛出异常。
+
+不要使用 NS_DURING、NS_HANDLER、NS_ENDHANDLER、NS_VALUERETURN 和 NS_VOIDRETURN 宏，除非你写的代码需要在 Mac OS X 10.2 或之前的操作系统中运行。
+
+注意：如果抛出 Objective-C 异常，Objective-C++ 代码中基于栈的对象不会被销毁。比如：
+
+    class exceptiontest {
+     public:
+      exceptiontest() { NSLog(@"Created"); }
+      ~exceptiontest() { NSLog(@"Destroyed"); }
+    };
+
+    void foo() {
+      exceptiontest a;
+      NSException *exception = [NSException exceptionWithName:@"foo"
+                                                       reason:@"bar"
+                                                     userInfo:nil];
+      @throw exception;
+    }
+    
+    int main(int argc, char *argv[]) {
+      GMAutoreleasePool pool;
+      @try {
+        foo();
+      }
+      @catch(NSException *ex) {
+        NSLog(@"exception raised");
+      }
+      return 0;
+    }
