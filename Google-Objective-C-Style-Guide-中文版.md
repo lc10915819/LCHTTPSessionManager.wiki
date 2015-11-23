@@ -346,6 +346,8 @@ Google 已经发布了遵守本指南开源代码，它们属于 [Google Toolbox
 
 * 错误的命名：
 
+例如：
+
     int w;
     int nerr;
     int nCompConns;
@@ -354,6 +356,9 @@ Google 已经发布了遵守本指南开源代码，它们属于 [Google Toolbox
     p = [network port];  
 
 * 正确的命名：
+
+例如：
+
     int numErrors;
     int numCompletedConnections;
     tickets = [[NSMutableArray alloc] init];
