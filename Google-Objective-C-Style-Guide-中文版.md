@@ -421,4 +421,83 @@ Google 已经发布了遵守本指南开源代码，它们属于 [Google Toolbox
 为类的线程安全性作注释，如果有的话。如果类的实例可以被多个线程访问，记得注释多线程条件下的使用规则。
 
 ###实现部分的注释
+
 >Tip: 使用 | 来引用注释中的变量名及符号名而不是使用引号。
+
+这会避免二义性，尤其是当符号是一个常用词汇，这使用语句读起来很糟糕。例如，对于符号 count ：
+
+‘// Sometimes we need |count| to be less than zero.’
+
+或者当引用已经包含引号的符号：
+
+'// Remember to call |StringWithoutSpaces("foo bar baz")|'
+
+###对象所有权
+
+>Tip: 当与 Objective-C 最常规的作法不同时，尽量使指针的所有权模型尽量明确。
+
+继承自 NSObject 的对象的实例变量指针，通常被假定是强引用关系（retained），某些情况下也可以注释为弱引用（weak）或使用 __weak 生命周期限定符。同样，声明的属性如果没有被类 retained，必须指定是弱引用或赋予 @property 属性。然而，Mac 软件中标记上 IBOutlets 的实例变量，被认为是不会被类 retained 的。
+
+当实例变量指向 CoreFoundation、C++ 或者其它非 Objective-C 对象时，不论指针是否会被 retained，都需要使用 __strong 和 __weak 类型修饰符明确指明。CoreFoundation 和其它非 Objective-C 对象指针需要显式的内存管理，即便使用了自动引用计数或垃圾回收机制。当不允许使用 __weak 类型修饰符（比如，使用 clang 编译时的 C++ 成员变量），应使用注释替代说明。
+
+注意：Objective-C 对象中的 C++ 对象的自动封装，缺省是不允许的，参见 这里 的说明。
+
+强引用及弱引用声明的例子：
+
+    @interface MyDelegate : NSObject {
+     @private
+      IBOutlet NSButton *okButton_;  // normal NSControl; implicitly weak on Mac only
+
+      AnObjcObject* doohickey_;  // my doohickey
+      __weak MyObjcParent *parent_;  // so we can send msgs back (owns me)
+
+      // non-NSObject pointers...
+      __strong CWackyCPPClass *wacky_;  // some cross-platform object
+      __strong CFDictionaryRef *dict_;
+    }
+    @property(strong, nonatomic) NSString *doohickey;
+    @property(weak, nonatomic) NSString *parent;
+    @end
+
+（译注：强引用 - 对象被类 retained。弱引用 - 对象没有被类 retained，如委托）
+
+###成员变量应该是 @private
+
+>Tip: 成员变量应该声明为 @private
+
+    @interface MyClass : NSObject {
+     @private
+      id myInstanceVariable_;
+    }
+    // public accessors, setter takes ownership
+    - (id)myInstanceVariable;
+    - (void)setMyInstanceVariable:(id)theVar;
+    @end
+
+###明确指定构造函数
+
+>Tip: 注释并且明确指定你的类的构造函数。
+
+对于需要继承你的类的人来说，明确指定构造函数十分重要。这样他们就可以只重写一个构造函数（可能是几个）来保证他们的子类的构造函数会被调用。这也有助于将来别人调试你的类时，理解初始化代码的工作流程。
+
+###重载指定构造函数
+
+>Tip: 当你写子类的时候，如果需要 init… 方法，记得重载父类的指定构造函数。
+
+如果你没有重载父类的指定构造函数，你的构造函数有时可能不会被调用，这会导致非常隐秘而且难以解决的 bug。
+
+###重载 NSObject 的方法
+
+>Tip: 如果重载了 NSObject 类的方法，强烈建议把它们放在 @implementation 内的起始处，这也是常见的操作方法。
+
+通常适用（但不局限）于 init...，copyWithZone:，以及 dealloc 方法。所有 init... 方法应该放在一起，copyWithZone: 紧随其后，最后才是 dealloc 方法。
+
+###初始化
+
+>Tip: 不要在 init 方法中，将成员变量初始化为 0 或者 nil；毫无必要。
+
+刚分配的对象，默认值都是 0，除了 isa 指针（译者注：NSObject 的 isa 指针，用于标识对象的类型）。所以不要在初始化器里面写一堆将成员初始化为 0 或者 nil 的代码。
+
+###避免 +new
+
+>Tip: 不要调用 NSObject 类方法 new，也不要在子类中重载它。使用 alloc 和 init 方法创建并初始化对象。
