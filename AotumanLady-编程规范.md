@@ -5,7 +5,7 @@
 ### 64 位支持
 
 * 优先使用 NSInteger，而不是 int、 long。
-* format 字符串中，禁止使用 %zd %tu，这是鲜血的教训。
+* format 字符串中，禁止使用 %zd %tu。
 * 使用 %ld+ (long) 类型转换 或者使用 %@ 形式，以 @() 转换成 NSNumber 类型。
 
 > 更多 64 位支持，阅读博客：[64 位支持](http://blog.sunnyxx.com/2014/12/20/64-bit-tips/)
