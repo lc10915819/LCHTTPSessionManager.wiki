@@ -1,3 +1,5 @@
+>2015.11.24 edit by lichan.
+
 ##AotumanLady 编程规范  
        
 ### 64 位支持
